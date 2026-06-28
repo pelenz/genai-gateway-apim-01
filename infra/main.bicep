@@ -78,6 +78,30 @@ resource platformResourceGroup 'Microsoft.Resources/resourceGroups@2021-04-01' e
   name: sharedApimResourceGroup
 }
 
+// Custom RAI policy — a NON-default content-filter policy. Pattern (a) means
+// "AOAI built-in RAI filter", but Microsoft.Default is indistinguishable from
+// "no deliberate CS strategy" per recon's audit-rigor rule, so a default policy
+// classifies as `unclassified`. A custom (user-managed) policy is what makes the
+// account detectably pattern (a). Medium-severity blocking on all four harm
+// categories, prompt + completion.
+var customRaiPolicyName = 'recon-strict'
+var customRaiPolicy = {
+  name: customRaiPolicyName
+  properties: {
+    basePolicyName: 'Microsoft.Default'
+    contentFilters: [
+      { name: 'Hate',     blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Prompt' }
+      { name: 'Hate',     blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Completion' }
+      { name: 'Sexual',   blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Prompt' }
+      { name: 'Sexual',   blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Completion' }
+      { name: 'Violence', blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Prompt' }
+      { name: 'Violence', blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Completion' }
+      { name: 'Selfharm', blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Prompt' }
+      { name: 'Selfharm', blocking: true, enabled: true, severityThreshold: 'Medium', source: 'Completion' }
+    ]
+  }
+}
+
 // FIRST: creating Azure Cognitive Services account for OpenAI
 module openAi1 'core/ai/cognitiveservices.bicep' = {
   name: 'openai1'
@@ -90,10 +114,11 @@ module openAi1 'core/ai/cognitiveservices.bicep' = {
       name: 'S0'
     }
     disableLocalAuth: true
+    raiPolicies: [customRaiPolicy]
     deployments: [
       {
         name: 'conversation-model'
-        raiPolicyName: 'Microsoft.Default'
+        raiPolicyName: customRaiPolicyName
         model: {
           format: 'OpenAI'
           name: 'gpt-4.1-mini'
@@ -120,10 +145,11 @@ module openAi2 'core/ai/cognitiveservices.bicep' = if (deployTwoBackends) {
       name: 'S0'
     }
     disableLocalAuth: true
+    raiPolicies: [customRaiPolicy]
     deployments: [
       {
         name: 'conversation-model'
-        raiPolicyName: 'Microsoft.Default'
+        raiPolicyName: customRaiPolicyName
         model: {
           format: 'OpenAI'
           name: 'gpt-4.1-mini'

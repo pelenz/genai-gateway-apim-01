@@ -215,7 +215,9 @@ resource product 'Microsoft.ApiManagement/service/products@2020-06-01-preview' =
   parent: apimService
   name: productResourceName
   properties: {
-    displayName: productName
+    // displayName must be UNIQUE per APIM product on the shared APIM (duplicates
+    // surface as a 502 BadGateway), so suffix it like the name.
+    displayName: '${productName}-${patternSuffix}'
     description: productDescription
     state: 'published'
     subscriptionRequired: true
@@ -235,7 +237,9 @@ resource user 'Microsoft.ApiManagement/service/users@2020-06-01-preview' = {
   properties: {
     firstName: 'User'
     lastName: 'Name'
-    email: 'user@example.com'
+    // Email must be UNIQUE per APIM user on the shared APIM (duplicates surface
+    // as a 502 BadGateway), so suffix it per pattern.
+    email: 'user-${patternSuffix}@example.com'
     state: 'active'
   }
 }
